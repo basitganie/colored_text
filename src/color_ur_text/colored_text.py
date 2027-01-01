@@ -10,6 +10,7 @@ import time
 import sys
 import random
 import math
+import re
 from typing import List, Dict, Union, Tuple, Optional, Callable
 
 class ColoredText:
@@ -710,22 +711,15 @@ class ColoredText:
             fg_color/bg_color/style: Styling for the highlighted text
             case_sensitive: Whether pattern matching should be case sensitive
         """
-        if not pattern or pattern not in text:
-            if not case_sensitive and pattern.lower() in text.lower():
-                import re
-                result = ''
-                last_idx = 0
-                for match in re.finditer(re.escape(pattern), text, re.IGNORECASE):
-                    result += text[last_idx:match.start()]
-                    result += ColoredText.colorize(text[match.start():match.end()], fg_color, bg_color, style)
-                    last_idx = match.end()
-                result += text[last_idx:]
-                return result
-            else:
-                return text
-        
-        parts = text.split(pattern)
-        return pattern.join([parts[0]] + [ColoredText.colorize(pattern, fg_color, bg_color, style) + part for part in parts[1:]])
+        if not pattern:
+            return text
+
+        return re.sub(
+            re.escape(pattern),
+            lambda match: ColoredText.colorize(match.group(), fg_color, bg_color, style),
+            text,
+            flags=0 if case_sensitive else re.IGNORECASE,
+        )
     
     @staticmethod
     def typewriter_effect(text, speed=0.05, style=None, color=None):
